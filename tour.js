@@ -67,7 +67,7 @@ function upload(src,img){
 }
 
 /* ---------- the walker ---------- */
-let node=null,cur=null,from=null,move=null,view='pano',orbit=null,on=true,dirty=true,busyGo=0,showing=false;
+let node=null,cur=null,from=null,move=null,view='pano',orbit=null,on=true,dirty=true,busyGo=0,want=null,showing=false;
 const eye={yaw:0,pitch:7,fov:62},vel={y:0,p:0};let turn=null,lastTouch=0;
 const base=()=>innerWidth<innerHeight?80:62,touch=()=>{dirty=true};
 const inBox=(c,b)=>[clamp(c[0],b[0]+.25,b[2]-.25),clamp(c[1],b[1]+.25,b[3]-.25),clamp(c[2],b[4]+.25,b[5]-.25)];
@@ -80,9 +80,9 @@ async function best(k){ // the light copy first, then the sharp one replaces it 
 function near(k){const l=NODES[k]?.to.map(t=>t[0])||[];l.forEach(t=>image(file(t,true)));clearTimeout(near.t);near.t=setTimeout(()=>l.forEach(t=>image(file(t))),900)}
 async function go(k,{yaw,pitch,fade=false,pan=true}={}){
   if(k==='plan')return plan(true);if(ORBITS[k])return openOrbit(k);
-  const me=++busyGo,a=node,A=NODES[a],B=NODES[k];$('ph').classList.add('wait');
-  let src;try{src=await best(k)}catch{if(me===busyGo){$('ph').classList.remove('wait');say('الصورة ما وصلت. تأكد من النت وجرّب مرة ثانية')}return}
-  if(me!==busyGo)return;$('ph').classList.remove('wait');
+  const me=++busyGo,a=node,A=NODES[a],B=NODES[k];want=k;$('ph').classList.add('wait');
+  let src;try{src=await best(k)}catch{if(me===busyGo){want=null;$('ph').classList.remove('wait');say('الصورة ما وصلت. تأكد من النت وجرّب مرة ثانية')}return}
+  if(me!==busyGo)return;want=null;$('ph').classList.remove('wait');
   const link=A&&view==='pano'&&!fade&&A.to.find(t=>t[0]===k),same=a===k,d=A?Math.hypot(B.at[0]-A.at[0],B.at[1]-A.at[1]):0;
   const walk=link&&!link[4]&&!calm&&d<13&&Math.abs(A.at[2]-B.at[2])<1;
   const y1=yaw??(walk&&pan&&B.box!==OUT?heading(B.at[0]-A.at[0],B.at[1]-A.at[1]):same?eye.yaw:B.look[0]),p1=pitch??(same?eye.pitch:B.look[1]);
@@ -128,7 +128,7 @@ function tapAt(x,y){ // tapping towards a door is enough; no need to hit the cir
 /* ---------- turning around the building and the flat ---------- */
 const oc=$('orb'),ox=oc.getContext('2d');
 function openOrbit(k){
-  const O=ORBITS[k];++busyGo;$('ph').classList.remove('wait');move=null;from=null;view='orbit';orbit={k,O,a:k==='bld'?43:k==='up'?43:innerWidth<innerHeight?38:0,v:1.8,z:1,sharp:-1,frames:[]};if(calm)orbit.v=0;
+  const O=ORBITS[k];++busyGo;want=null;$('ph').classList.remove('wait');move=null;from=null;view='orbit';orbit={k,O,a:k==='bld'?43:k==='up'?43:innerWidth<innerHeight?38:0,v:1.8,z:1,sharp:-1,frames:[]};if(calm)orbit.v=0;
   oc.hidden=false;$('marks').classList.add('off');label();if(!showing)hash();
   const dir=O.dir,load=i=>image(`o/s/${dir}_${String(i).padStart(2,'0')}.webp`).then(im=>{if(orbit?.k===k){orbit.frames[i]=im;touch()}},()=>{});
   const s=2*Math.round(orbit.a/2);load(((s%O.count)+O.count)%O.count).then(()=>{for(let i=0;i<O.count;i++)if(i%2===0||HALF.includes(dir))load(i)});
@@ -180,7 +180,7 @@ $('inGo').onclick=()=>{endIntro();go('st_door')};$('inFlat').onclick=()=>{endInt
 // ready styles, at the same spot and direction
 $('phStyle').onclick=()=>{const d=$('looks');$('looksL').replaceChildren(...STYLES_READY.map(([i,n])=>{const b=document.createElement('button');b.innerHTML='<img alt=""><span></span>';b.firstChild.src=`th/v/${i}_${inside(node)?node:'liv'}.webp`;b.lastChild.textContent=n;b.setAttribute('aria-pressed',i===style);b.onclick=()=>{d.close();setStyle(i)};return b}));d.showModal()};
 $('looks').onclick=e=>{if(e.target===$('looks'))$('looks').close()};$('looksX').onclick=()=>$('looks').close();
-function setStyle(i){if(i===style)return;style=i;strip();if(inside(node)&&view==='pano')go(node);else label()}
+function setStyle(i){if(i===style)return;style=i;strip();const k=want||(view==='pano'?node:null);if(inside(k))go(k);else label()}
 // a guided walk through everything
 function startShow(){endIntro();showing=true;$('ph').classList.add('show');const step=k=>{go(k).then(()=>{if(!showing)return;clearTimeout(startShow.t);startShow.t=setTimeout(()=>{const n=TOUR[TOUR.indexOf(k)+1];n?step(n):stopShow()},6800)})};step(TOUR.includes(node)&&view==='pano'&&node!=='st_front'?node:'st_front')}
 function stopShow(){if(!showing)return;showing=false;clearTimeout(startShow.t);$('ph').classList.remove('show');hash()}
