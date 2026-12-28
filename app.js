@@ -274,9 +274,9 @@ function setTop(on){
   if(on===!!(top&&top.to))return;close();walk=turn=null;$('btnTop').setAttribute('aria-pressed',on);
   if(on){top={k:0,to:1,zoom:1,px:0,pz:0};roof(false);say('اضغط أي مكان وتنزل له')}else if(top)top.to=0;touch();
 }
-let last=0,room=null;
+let last=0,room=null,paused=true; // paused while the photographed tour is showing
 function frame(t){
-  if(still.busy)return requestAnimationFrame(frame);
+  if(still.busy||paused)return requestAnimationFrame(frame);
   const dt=Math.min(.05,(t-last)/1000||.016);last=t;const busy=step(dt);
   if(fine.on&&!(busy||dirty)&&!document.hidden)fine.view.draw(scene,camera,{moving:false,hide:fine.hide,reflect:!top});
   if(busy||dirty){dirty=false;aim();if(fine.on)fineMove(dt);else renderer.render(scene,camera);tags();const r=roomAt(eye.x,eye.y);if(r&&r!==room){room=r;$('where').textContent=ROOM[r].name;for(const b of $('rooms').children){const on=b.dataset.r===r;b.setAttribute('aria-pressed',on);if(on)b.parentNode.scrollTo({left:b.offsetLeft-b.parentNode.clientWidth/2+b.clientWidth/2,behavior:'smooth'})}}}
@@ -565,14 +565,22 @@ addEventListener('keyup',e=>keys.delete(KEY[e.code]));addEventListener('blur',()
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();say('توقف العرض لحظة. حدّث الصفحة لو ما رجع')});canvas.addEventListener('webglcontextrestored',touch);
 
 /* ---------- start ---------- */
-(async()=>{
+const ready=(async()=>{
   const bar=(p,t)=>{$('prog').style.width=p*100+'%';if(t)$('progT').textContent=t};
   try{
     state=restore();for(const k in state.m)if(!MAT.has(state.m[k]))delete state.m[k];if(!state.m.wall)state.m={...STYLES[0].m,...state.m};
     resize();await MeshoptDecoder.ready;bar(.08);await loadShell(gltf);bar(.3,'نركّب الخامات…');await paintAll();bar(.42,'نفرش البيت…');
     let n=0;const near=state.it.filter(i=>{const r=roomAt(i.x,i.y);return r==='liv'||r==='din'}),tick=()=>bar(.42+.58*Math.min(1,++n/near.length));
     await Promise.all(near.map(i=>show(i).then(tick,tick)));save();
-    requestAnimationFrame(frame);setTimeout(()=>$('load').classList.add('off'),150);setTimeout(()=>say('اضغط أي مكان وتمشي له. وإذا تبي تبدّل شيء اضغط زر تغيير'),1200);sync();
-  }catch(e){console.error(e);$('progT').textContent='ما قدرنا نفتح الجولة. حدّث الصفحة وجرّب مرة ثانية.'}
-})();
-window.tour={fine,fineOn,fineOff,repaint:paintAll,still,shoot,picture,get state(){return state},eye,go,setTop,pick,material,touch,styles,style,adder,renderer,items,ROOM,scene};
+    requestAnimationFrame(frame);sync();
+  }catch(e){console.error(e);$('progT').textContent='ما قدرنا نفتح الجولة. حدّث الصفحة وجرّب مرة ثانية.';throw e}
+})();ready.catch(()=>{});
+// Which ready style is on right now, or -1 once anything was changed by hand
+const plain=k=>{const s=clone(initial());s.m={...STYLES[k].m};for(const i of s.it){const id=STYLES[k].f[i.role];if(id&&id!==i.id)reseat(i,id)}return s};
+const same=(a,b)=>{for(const k of Object.keys(slots))if(pickMat(a,k)!==pickMat(b,k))return false;const q=s=>s.it.filter(i=>!TOP.includes(catOf(i))||1).map(i=>[i.role,i.id,Math.round(i.x*20),Math.round(i.y*20),((Math.round(i.r)%360)+360)%360].join()).sort().join('|');return q(a)===q(b)};
+const pickMat=(s,slot)=>{for(let k=slot;k;k=k.includes('_')?k.slice(0,k.lastIndexOf('_')):'')if(s.m[k])return s.m[k];return null};
+const styleNow=()=>STYLES.findIndex((_,k)=>same(state,plain(k)));
+async function setStyle(k){remember();state=plain(k);save();paintAll();await sync()}
+function enter(p){paused=false;walk=null;Object.assign(eye,{x:p.x,y:p.y,yaw:p.yaw,pitch:p.pitch});room=null;if(p.top)setTop(true);else if(top){top=null;roof(true);$('btnTop').setAttribute('aria-pressed',false)}resize();setEdit(true);touch()}
+function leaveLive(){const p={x:eye.x,y:eye.y,yaw:eye.yaw,pitch:eye.pitch,room:roomAt(eye.x,eye.y)};close();stopShow();if(top){top=null;roof(true);$('btnTop').setAttribute('aria-pressed',false)}walk=turn=null;tags();paused=true;return p}
+window.tour={ready,styleNow,setStyle,enter,leave:leaveLive,fine,fineOn,fineOff,repaint:paintAll,still,shoot,picture,get state(){return state},eye,go,setTop,pick,material,touch,styles,style,adder,renderer,items,ROOM,scene};

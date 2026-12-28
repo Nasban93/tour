@@ -2,18 +2,45 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>جولة الشقة قبل البناء</title>
+<link rel="icon" href="data:,"><title>جولة الشقة قبل البناء</title>
 <meta name="claude:search" content="Interactive 3D walk-through of a fictional apartment before it is built. The visitor walks by tapping the floor, presses the change button, then taps any furniture piece, wall, floor, curtain or kitchen cabinet and swaps it on the spot from a library of 500+ pieces and 86 finishes, sees a dollhouse view from above, and applies ready styles. Arabic, warm clay palette, works on phones. Apartment configurator, interior design tour.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="photo.css">
 </head>
-<body>
+<body class="photo">
+<div id="ph" class="intro">
+  <div id="stage" aria-label="جولة مصورة: اسحب للنظر، واضغط الدوائر للانتقال"><canvas id="pano"></canvas><canvas id="orb" hidden></canvas><div id="veil"></div></div>
+  <div id="marks" class="off"></div><div id="tags"></div>
+  <header>
+    <button id="phInfo" class="name"><b id="phName">الشارع</b><span id="phSub">عمارة خيالية</span></button>
+    <button id="phMap" class="ic"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 11h8V4M11 11v3M11 20v-3M11 14h10"/></svg><span>المخطط</span></button>
+  </header>
+  <nav>
+    <div class="acts">
+      <button id="phWalk"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>جولة</button>
+      <button id="phStyle"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200C13 17.400 14 16 15.500 16H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="16" cy="10" r="1"/></svg>أنماط</button>
+      <button id="phEdit" class="main"><svg viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>تغيير</button>
+      <button id="phNext">التالي<svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+    </div>
+    <div class="card"><div id="seg"></div><div id="strip"></div></div>
+  </nav>
+  <button id="phStop">إيقاف الجولة</button>
+  <section id="intro"><div>
+    <h1>جولة الشقة قبل البناء</h1>
+    <p>شوف العمارة من برى ومن فوق، وتمشّ في كل غرفة. وبدّل الأثاث والخامات متى ما تبي.</p>
+    <div><button id="inGo" class="main">ادخل من الباب</button><button id="inFlat">للشقة مباشرة</button><button id="inOrb">لف حول المبنى</button></div>
+  </div></section>
+</div>
+<dialog id="plan" aria-label="مخطط الشقة"><div class="dh"><h2>مخطط الشقة</h2><button id="planX" class="done">تم</button></div><p class="small">اضغط أي غرفة وتنتقل لها.</p><div id="planBox"><img src="o/plan.webp" alt="مخطط الشقة مفروش من فوق" loading="lazy"><i id="cone"></i><div id="pins"></div></div></dialog>
+<dialog id="looks" aria-label="أنماط جاهزة"><div class="dh"><h2>أنماط جاهزة</h2><button id="looksX" class="done">تم</button></div><p class="small">نفس المكان بأثاث وخامات مختلفة. وللتعديل على كيفك اضغط تغيير.</p><div id="looksL"></div></dialog>
 <canvas id="view" tabindex="0" aria-label="الجولة ثلاثية الأبعاد: اسحب للنظر، واضغط أي مكان للمشي، واستخدم زر تغيير لتبديل الأثاث والخامات"></canvas>
 
 <header id="top">
   <button id="btnInfo" class="name"><b>شقة نموذجية</b><span id="where">الصالة</span></button>
   <div class="tools">
+    <button id="btnBack" class="ic"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg><span>الجولة</span></button>
     <button id="btnUndo" class="ic" aria-label="تراجع" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
     <button id="btnTop" class="ic" aria-label="منظر من فوق" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 11h8V4M11 11v3M11 20v-3M11 14h10"/></svg><span>من فوق</span></button>
   </div>
@@ -59,26 +86,26 @@
   <div class="foot"><button id="shBack">رجوع للجولة</button><button id="shAll" hidden>صوّر كل الغرف</button></div>
 </section>
 
-<div id="load"><div>
+<div id="load" hidden><div>
   <b>جولة الشقة قبل البناء</b>
-  <p>امشِ داخلها، واضغط زر تغيير وبدّل أي قطعة أو جدار وأنت مكانك.</p>
+  <p>نفتح لك وضع التغيير. اضغط بعدها أي قطعة أو جدار وبدّله.</p>
   <i><u id="prog"></u></i><span id="progT">نجهز الشقة…</span>
 </div></div>
 
 <dialog id="info">
   <h2>جولة الشقة قبل البناء</h2>
-  <p>هذه شقة خيالية للعرض فقط. الصور تقريبية وليست مخططاً هندسياً.</p>
+  <p>هذه شقة وعمارة خيالية للعرض فقط. الصور تقريبية وليست مخططاً هندسياً.</p>
   <ul>
     <li><b>النظر:</b> اسحب بإصبعك. <b>التقريب:</b> بإصبعين.</li>
-    <li><b>المشي:</b> اضغط أي مكان وتمشي له، أو اختر غرفة.</li>
-    <li><b>التغيير:</b> اضغط زر تغيير، وبعدها القطعة أو الجدار أو الأرضية. واسحب القطعة المختارة لنقلها. وتم ترجعك للمشي.</li>
-    <li><b>جودة عالية:</b> بعد ما تخلص اختيارك، تضبط ظل وإضاءة البيت كله مرة وحدة، وتمشي فيه. ومنها تقدر تحفظ صورة لأي مكان أو لكل الغرف.</li>
+    <li><b>الانتقال:</b> اضغط الدائرة على الأرض، أو اختر من الصور تحت، أو من المخطط.</li>
+    <li><b>التغيير:</b> اضغط زر تغيير وتنفتح لك الشقة نفسها قابلة للتعديل، وبعدها القطعة أو الجدار أو الأرضية. واسحب القطعة المختارة لنقلها. وزر الجولة فوق يرجعك للصور.</li>
+    <li><b>جودة عالية:</b> بعد ما تخلص تعديلك، تضبط ظل وإضاءة تصميمك مرة وحدة، وتمشي فيه. ومنها تقدر تحفظ صورة لأي مكان أو لكل الغرف.</li>
   </ul>
   <div class="row"><button id="btnShare" class="fill">انسخ رابط تصميمي</button><button id="btnReset">رجّع التصميم الأصلي</button></div>
   <p id="shareNote" class="small"></p>
   <p class="small">مجسمات الأثاث من <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>، الحقوق لشركة Amazon.com برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>، وقد خُففت تفاصيلها وصورها. الجلسات العربية والنباتات والخامات والشقة من عملنا.</p>
   <button id="infoClose" class="fill wide">كمّل الجولة</button>
 </dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="tour.js"></script>
 </body>
 </html>
