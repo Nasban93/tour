@@ -128,7 +128,7 @@ function tapAt(x,y){ // tapping towards a door is enough; no need to hit the cir
 /* ---------- turning around the building and the flat ---------- */
 const oc=$('orb'),ox=oc.getContext('2d');
 function openOrbit(k){
-  const O=ORBITS[k];++busyGo;$('ph').classList.remove('wait');move=null;from=null;view='orbit';orbit={k,O,a:k==='bld'?4:k==='up'?43:innerWidth<innerHeight?38:0,v:1.8,z:1,sharp:-1,frames:[]};if(calm)orbit.v=0;
+  const O=ORBITS[k];++busyGo;$('ph').classList.remove('wait');move=null;from=null;view='orbit';orbit={k,O,a:k==='bld'?43:k==='up'?43:innerWidth<innerHeight?38:0,v:1.8,z:1,sharp:-1,frames:[]};if(calm)orbit.v=0;
   oc.hidden=false;$('marks').classList.add('off');label();if(!showing)hash();
   const dir=O.dir,load=i=>image(`o/s/${dir}_${String(i).padStart(2,'0')}.webp`).then(im=>{if(orbit?.k===k){orbit.frames[i]=im;touch()}},()=>{});
   const s=2*Math.round(orbit.a/2);load(((s%O.count)+O.count)%O.count).then(()=>{for(let i=0;i<O.count;i++)if(i%2===0||HALF.includes(dir))load(i)});
@@ -139,7 +139,7 @@ function drawOrbit(){
   const o=orbit,O=o.O,n=O.count,w=oc.width,h=oc.height,k=((o.a%n)+n)%n,i=HALF.includes(O.dir)?Math.round(k)%n:2*Math.round(k/2)%n;let im=o.frames[i];
   if(!im)for(let d=1;d<n&&!im;d++)im=o.frames[(i+d)%n]||o.frames[(i-d+n)%n];if(!im)return;
   if(o.sharpI===i&&o.sharp)im=o.sharp;else if(Math.abs(o.v)<.05&&!ptr.size&&o.want!==i){o.want=i;image(`o/p/${O.dir}_${String(i).padStart(2,'0')}.webp`).then(s=>{if(orbit===o){o.sharp=s;o.sharpI=i;touch()}},()=>{})}
-  const iw=im.naturalWidth,ih=im.naturalHeight,top=innerWidth<innerHeight,pad=O.clear?1:top?1.32:1,s0=O.clear?Math.min(w/iw*1.06,h*(1-lift)/ih)*(top?1/(.72+.28*Math.abs(Math.cos(2*Math.PI*i/n))):1.06):top?w/iw*pad:Math.max(w/iw,h/ih),s=s0*o.z,cy=h/2-h*lift/2;
+  const iw=im.naturalWidth,ih=im.naturalHeight,top=innerWidth<innerHeight,pad=O.clear?1:top?1.12:1,s0=O.clear?Math.min(w/iw*1.06,h*(1-lift)/ih)*(top?1/(.72+.28*Math.abs(Math.cos(2*Math.PI*i/n))):1.06):top?w/iw*pad:Math.max(w/iw,h/ih),s=s0*o.z,cy=h/2-h*lift/2;
   ox.imageSmoothingQuality='high';
   if(O.clear){ox.fillStyle='#e9dfd2';ox.fillRect(0,0,w,h)}
   else if(ih*s<h){const S=Math.max(w/iw,h/ih)*1.25;ox.filter='blur(28px)';ox.drawImage(o.frames[i]||im,(w-iw*S)/2,(h-ih*S)/2,iw*S,ih*S);ox.filter='none';ox.fillStyle='#2e1c1433';ox.fillRect(0,0,w,h)}
