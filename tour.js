@@ -8,7 +8,7 @@ const G=-7.2,OUT=[-60,-60,120,60,G,60],R=(x0,y0,x1,y1)=>[x0,y0,x1,y1,0,3];
 const NODES={
   liv:{n:'الصالة',at:[4.45,3.35,1.5],look:[122,-6],box:R(0,0,9.6,4.6),size:'5.3 × 4.6',to:[['din',8.3,3.75],['cor',6.5,4.7]]},
   din:{n:'الطعام',at:[8.85,3.95,1.5],look:[132,-6],box:R(0,0,9.6,4.6),size:'4.3 × 4.6',to:[['liv',4.9,3.35],['cor',7.0,4.7]]},
-  maj:{n:'المجلس',at:[12.1,4.05,1.5],look:[180,-6],box:R(9.8,0,14.4,4.6),size:'4.6 × 4.6',to:[['cor',11.75,4.9],['ent',12.5,4.9]]},
+  maj:{n:'المجلس',at:[12.1,4.05,1.5],look:[142,-9],box:R(9.8,0,14.4,4.6),size:'4.6 × 4.6',to:[['cor',11.75,4.9],['ent',12.5,4.9]]},
   cor:{n:'الممر',at:[9.6,5.55,1.5],look:[86,-5],box:R(4,4.8,14.4,6.2),size:'10.4 × 1.4',to:[['liv',6.7,4.95],['mas',4.7,5.45],['bed',7.05,6.1],['kit',10.55,6.35],['maj',12.0,4.95],['ent',13.2,5.55]]},
   ent:{n:'مدخل الشقة',at:[13.5,5.55,1.5],look:[84,-5],box:R(4,4.8,14.4,6.2),size:'',to:[['cor',10.4,5.6],['maj',12.2,4.85],['wc',13.5,6.35],['st_lobby',14.25,5.5]]},
   mas:{n:'النوم الرئيسية',s:'الرئيسية',at:[3.2,5.85,1.5],look:[30,-7],box:R(0,4.8,3.8,9.6),size:'3.8 × 4.8',to:[['cor',3.95,5.5],['bat',3.8,8.6]]},
@@ -223,7 +223,7 @@ addEventListener('resize',resize);cv.addEventListener('webglcontextlost',e=>e.pr
 let live=null,liveP=null;
 const loadLive=()=>liveP??=import('./app.js').then(async()=>{await window.tour.ready;return live=window.tour}).catch(e=>{liveP=null;throw e});
 async function change(){
-  stopShow();endIntro();const above=view==='orbit'&&orbit.k==='flat',k=inside(node)?node:'liv';
+  stopShow();endIntro();const above=view==='orbit'&&orbit.k==='flat',k=want&&inside(want)?want:inside(node)?node:'liv';
   $('load').classList.remove('off');$('load').hidden=false;
   try{await loadLive()}catch(e){console.error(e);$('load').hidden=true;return say('ما قدرنا نفتح التغيير. تأكد من النت وجرّب مرة ثانية')}
   if(live.styleNow()>=0&&live.styleNow()!==style)await live.setStyle(style);

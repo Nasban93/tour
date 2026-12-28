@@ -118,6 +118,10 @@ async function loadShell(gl){
     else{
       worldUV(o.geometry);const room=roomOfSlot(slot);
       mesh.material=shellMaterial(room,/^(ceil|jamb|door|frame|sill|metal|black|blk|ceramic|marble|vanity|white|terr)/.test(slot));
+      if(slot.startsWith('curtain')){ // the baked light sits on the window side of the cloth, so soften it and let the folds do the shading
+        const m=mesh.material,base=m.onBeforeCompile;m.side=THREE.DoubleSide;m.customProgramCacheKey=()=>'curtain';
+        m.onBeforeCompile=s=>{base(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n{vec3 cn=inverseTransformDirection(geometryNormal,viewMatrix);irradiance=clamp(irradiance,vec3(1.7,1.62,1.5),vec3(2.5,2.42,2.3))*(.62+.38*max(abs(cn.x)*step(abs(cn.z),abs(cn.x)),pow(max(abs(cn.z),abs(cn.x)),3.)));}')};
+      }
       const f=FIXED[slot];if(f){mesh.material.color.set(f[0]);mesh.material.roughness=f[1];mesh.material.metalness=f[2]}
       (slots[slot]??=[]).push(mesh);
     }
@@ -178,7 +182,7 @@ function contact(root,e){
 const roomMats=new Map();
 // a triangle seen edge-on can give a broken normal; use the plain one so no black dots show
 function SAFE(s){s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(!(dot(normal,normal)>.25&&dot(normal,normal)<4.))normal=nonPerturbedNormal;if(!(dot(normal,normal)>.25&&dot(normal,normal)<4.))normal=normalize(vViewPosition);').replace('#include <opaque_fragment>','if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.6;outgoingLight=max(outgoingLight,vec3(0.));\n#include <opaque_fragment>')}
-function litMat(id,m,room){const k=`${id}|${m.uuid}|${room}`;if(!roomMats.has(k)){const c=m.clone();c.envMap=env[room];c.envMapIntensity=1.25;if(/lamp|pendant/.test(CAT.get(id).cat)){c.emissive=new THREE.Color('#ffe2bd');c.emissiveMap=c.map;c.emissiveIntensity=.55}c.onBeforeCompile=s=>{SAFE(s);Object.assign(s.uniforms,sun,{bkOn:baked.on});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aOcc;varying float vOcc;varying vec3 bkP;').replace('#include <project_vertex>','#include <project_vertex>\nbkP=(modelMatrix*vec4(transformed,1.0)).xyz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOcc=aOcc.x;');
+function litMat(id,m,room){const k=`${id}|${m.uuid}|${room}`;if(!roomMats.has(k)){const c=m.clone();c.envMap=env[room];c.envMapIntensity=1.25;if(/lamp|pendant/.test(CAT.get(id).cat)&&!id.startsWith('lx_')){c.emissive=new THREE.Color('#ffe2bd');c.emissiveMap=c.map;c.emissiveIntensity=.55}c.onBeforeCompile=s=>{SAFE(s);Object.assign(s.uniforms,sun,{bkOn:baked.on});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aOcc;varying float vOcc;varying vec3 bkP;').replace('#include <project_vertex>','#include <project_vertex>\nbkP=(modelMatrix*vec4(transformed,1.0)).xyz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOcc=aOcc.x;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vOcc;varying vec3 bkP;uniform float bkOn;\n'+SUN_GLSL).replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nif(bkOn>.5){float k=mix(.13,1.,vOcc);iblIrradiance*=k;radiance*=mix(.3,1.,k);vec3 sn=inverseTransformDirection(geometryNormal,viewMatrix);float sd=dot(sn,sunS);if(sd>.02){float si=sunIn(bkP);if(si>0.0)irradiance+=sunE*sd*si*sunFree(bkP,sn);}}')};
   c.customProgramCacheKey=()=>'furniture';roomMats.set(k,c)}return roomMats.get(k)}
 const catOf=i=>CAT.get(i.id).cat;
